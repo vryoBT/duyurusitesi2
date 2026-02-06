@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="tr"><head>    <meta charset="UTF-8" />    <meta name="viewport" content="width=device-width, initial-scale=1.0" />    <title>Bilişim Sınıfı Duyuru Sitesi (Full)</title>    <style>
+        body { background-color: #121212; color: white; font-family: Arial, sans-serif; margin: 0; padding: 0; overflow-x: hidden; }
+        #bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; background-size: cover; background-position: center; }
+        #bg-video { position: fixed; top: 50%; left: 50%; min-width: 100%; min-height: 100%; width: auto; height: auto; transform: translate(-50%, -50%); z-index: -1; object-fit: cover; display: none; }
+        .overlay { background-color: rgba(0, 0, 0, 0.6); min-height: 100vh; width: 100%; }
+        header { background-color: rgba(31, 31, 31, 0.8); padding: 20px; text-align: center; }
+        .container { padding: 20px; max-width: 900px; margin: 0 auto; }
+        
+        /* TASMA SORUNU ÇÖZÜMÜ */
+        .announcement { 
+            background-color: rgba(51, 51, 51, 0.9); 
+            padding: 15px; 
+            margin: 10px 0; 
+            border-radius: 5px; 
+            position: relative; 
+            border: 1px solid #444;
+            word-wrap: break-word; 
+            overflow-wrap: break-word; 
+        }
+
+        .top-controls { position: fixed; right: 10px; top: 10px; z-index: 10001; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+        #show-credits-btn { background: rgba(0, 255, 0, 0.1); color: #00ff00; border: 1px solid rgba(0,255,0,0.3); padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: bold; }
+        .wallpaper-config { background: rgba(255, 255, 255, 0.1); padding: 8px; border-radius: 4px; display: none; flex-direction: column; gap: 5px; font-size: 11px; color: #ccc; }
+        
+        .admin-panel { background: rgba(255, 0, 0, 0.1); border: 1px solid rgba(255, 0, 0, 0.3); padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+        .user-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #444; }
+        
+        .delete-btn { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; background-color: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 20px; }
+        .edit-btn { position: absolute; top: 10px; right: 45px; background: #007bff; color: white; border: none; padding: 5px 8px; height: 30px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+
+        .comment-section { background-color: rgba(68, 68, 68, 0.8); padding: 10px; margin-top: 10px; border-radius: 5px; }
+        
+        /* YORUM TAŞMAMASI */
+        .comment { 
+            background-color: rgba(85, 85, 85, 0.8); 
+            padding: 8px; 
+            margin: 5px 0; 
+            border-radius: 5px; 
+            font-size: 13px;
+            word-wrap: break-word; 
+            overflow-wrap: break-word;
+        }
+        .com-actions { margin-top: 5px; display: flex; gap: 10px; }
+        .com-btn { background: none; border: none; cursor: pointer; font-size: 11px; padding: 0; font-weight: bold; }
+        .com-edit { color: #80bdff; }
+        .com-del { color: #ff8080; }
+
+        input, textarea { width: 100%; padding: 10px; margin: 10px 0; background-color: #333; border: 1px solid #444; color: white; border-radius: 5px; box-sizing: border-box; }
+        button { background-color: #28a745; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .logout-btn { background: #ff8c00; padding: 8px 12px; margin-bottom: 10px; }
+        #credits-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: black; color: #00ff00; display: none; z-index: 99999; text-align: center; }
+        #credits-text { position: absolute; width: 100%; animation: rollCredits 20s linear forwards; font-size: 24px; line-height: 2.5; }
+        @keyframes rollCredits { 0% { transform: translateY(100%); } 100% { transform: translateY(-500%); } }
+    </style></head><body>
+
+<div id="bg-container"></div><video id="bg-video" autoplay loop muted playsinline></video>
+
+<div class="overlay">
+    <div class="top-controls">
+        <button id="show-credits-btn" onclick="showCredits()">Credits</button>
+        <div class="wallpaper-config" id="wallpaper-setting">
+            <strong>Duvarkağıdı:</strong>
+            <input type="file" id="fileInput" accept="image/*,video/mp4" style="display:none;" onchange="changeWallpaper(this)">
+            <button onclick="document.getElementById('fileInput').click()" style="padding:4px; font-size:10px; background:#444;">Dosya Seç</button>
+            <span onclick="resetWallpaper()" style="cursor:pointer; color:#ff8080;">[Sıfırla]</span>
+        </div>
+    </div>
+    <header><h1>Bilişim Sınıfı Duyuru Sitesi</h1></header>
+    <div class="container">
+        <div id="login-form" style="background-color: #1f1f1f; padding: 20px; border-radius: 5px; max-width: 420px; margin: 0 auto 20px;">
+            <h3>Giriş Yap</h3>
+            <input type="text" id="email" placeholder="E-posta" />
+            <input type="password" id="password" placeholder="Şifre" />
+            <input type="text" id="displayName" placeholder="Görünen Ad" />
+            <button onclick="login()" style="width:100%;">Giriş Yap</button>
+        </div>
+
+        <div id="announcements-page" style="display:none;">
+            <button class="logout-btn" onclick="logout()">Çıkış Yap</button>
+            <div id="welcome" style="margin-bottom:10px; font-size:14px; color:#bbb;"></div>
+            
+            <div id="admin-management-panel" class="admin-panel" style="display:none;">
+                <h4>Öğrenci Yönetimi (Banla/Aç)</h4>
+                <div id="student-list"></div>
+            </div>
+
+            <div id="add-announcement-form" style="display:none; background-color: rgba(40, 40, 40, 0.8); padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                <h3 id="form-title">Yeni Duyuru Ekle</h3>
+                <input type="text" id="announcement-title" placeholder="Başlık" />
+                <textarea id="announcement-content" placeholder="İçerik..." rows="4"></textarea>
+                <button id="post-btn" onclick="postAnnouncement()" style="width:100%;">Yayınla</button>
+            </div>
+            <div id="announcements-list"></div>
+        </div>
+    </div>
+</div>
+
+<div id="credits-screen"><div id="credits-text"><p>MEHMET — 6/F</p><p>İBRAHİM — 6/F</p><p>KAMİL — 6/F</p><p>ALPER — 6/F</p><p>BİLİŞİM SINIFI PROJESİ</p></div></div>
+
+<script>
+    const validUsers = [
+        { email: "owner@bilisim.com", password: "12345", role: "owner" },
+        { email: "admin@bilisim.com", password: "admin", role: "admin" },
+        { email: "student@bilisim.com", password: "student", role: "student" }
+    ];
+
+    let loggedInUser = null;
+    let announcements = JSON.parse(localStorage.getItem('bs_announcements')) || [];
+    let bannedEmails = JSON.parse(localStorage.getItem('bs_banned_emails')) || [];
+    let editingId = null;
+
+    // --- DUVAR KAĞIDI ---
+    function applyWallpaper(data, type) {
+        const videoElem = document.getElementById('bg-video');
+        const container = document.getElementById('bg-container');
+        if (type && type.includes('video')) {
+            container.style.backgroundImage = 'none';
+            videoElem.src = data;
+            videoElem.style.display = 'block';
+            videoElem.play().catch(e => {});
+        } else {
+            videoElem.style.display = 'none';
+            container.style.backgroundImage = `url(${data})`;
+        }
+    }
+
+    function changeWallpaper(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            applyWallpaper(e.target.result, file.type);
+            localStorage.setItem('wp_data_' + loggedInUser.email, e.target.result);
+            localStorage.setItem('wp_type_' + loggedInUser.email, file.type);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function resetWallpaper() {
+        document.getElementById('bg-container').style.backgroundImage = "none";
+        document.getElementById('bg-video').style.display = 'none';
+        localStorage.removeItem('wp_data_' + loggedInUser.email);
+    }
+
+    // --- GİRİŞ / ÇIKIŞ ---
+    function login() {
+        const email = document.getElementById('email').value.trim();
+        const pass = document.getElementById('password').value;
+        if (bannedEmails.includes(email)) return alert("Yasaklandınız!");
+        const user = validUsers.find(u => u.email === email && u.password === pass);
+        if (user) {
+            loggedInUser = { ...user, displayName: document.getElementById('displayName').value || email };
+            localStorage.setItem('bs_loggedInUser', JSON.stringify(loggedInUser));
+            showAnnouncementsPage();
+        } else { alert("Hatalı giriş!"); }
+    }
+
+    function showAnnouncementsPage() {
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('announcements-page').style.display = 'block';
+        document.getElementById('wallpaper-setting').style.display = 'flex';
+        document.getElementById('welcome').innerText = "Hoş geldin, " + loggedInUser.displayName;
+        
+        const wp = localStorage.getItem('wp_data_' + loggedInUser.email);
+        const typ = localStorage.getItem('wp_type_' + loggedInUser.email);
+        if(wp) applyWallpaper(wp, typ);
+
+        if (loggedInUser.role !== 'student') {
+            document.getElementById('add-announcement-form').style.display = 'block';
+            document.getElementById('admin-management-panel').style.display = 'block';
+            renderStudentList();
+        }
+        updateAnnouncements();
+    }
+
+    // --- DUYURU İŞLEMLERİ ---
+    function postAnnouncement() {
+        const t = document.getElementById('announcement-title').value;
+        const c = document.getElementById('announcement-content').value;
+        if(!t || !c) return alert("Boş bırakmayın!");
+
+        if(editingId) {
+            const index = announcements.findIndex(a => a.id === editingId);
+            if(index !== -1) { announcements[index].title = t; announcements[index].content = c; }
+            editingId = null;
+            document.getElementById('form-title').innerText = "Yeni Duyuru Ekle";
+            document.getElementById('post-btn').innerText = "Yayınla";
+        } else {
+            announcements.unshift({
+                id: Date.now(), title: t, content: c,
+                author: loggedInUser.displayName, authorEmail: loggedInUser.email,
+                createdAt: new Date().toISOString(), comments: []
+            });
+        }
+        save();
+        document.getElementById('announcement-title').value = '';
+        document.getElementById('announcement-content').value = '';
+    }
+
+    function editAnnouncement(id) {
+        const ann = announcements.find(a => a.id === id);
+        if(ann) {
+            document.getElementById('announcement-title').value = ann.title;
+            document.getElementById('announcement-content').value = ann.content;
+            document.getElementById('form-title').innerText = "Duyuruyu Düzenle";
+            document.getElementById('post-btn').innerText = "Güncelle";
+            editingId = id;
+            window.scrollTo(0,0);
+        }
+    }
+
+    function deleteAnnouncement(id) {
+        announcements = announcements.filter(a => a.id !== id);
+        save();
+    }
+
+    // --- YORUM İŞLEMLERİ ---
+    function postComment(annId) {
+        const input = document.getElementById(`comment-in-${annId}`);
+        const ann = announcements.find(a => a.id === annId);
+        if (ann && input.value) {
+            if(!ann.comments) ann.comments = [];
+            ann.comments.push({ id: Date.now(), author: loggedInUser.displayName, authorEmail: loggedInUser.email, text: input.value });
+            input.value = '';
+            save();
+        }
+    }
+
+    function editComment(annId, commentId) {
+        const ann = announcements.find(a => a.id === annId);
+        const comm = ann.comments.find(c => c.id === commentId);
+        const newText = prompt("Yorumu düzenle:", comm.text);
+        if (newText) { comm.text = newText; save(); }
+    }
+
+    function deleteComment(annId, commentId) {
+        const ann = announcements.find(a => a.id === annId);
+        ann.comments = ann.comments.filter(c => c.id !== commentId);
+        save();
+    }
+
+    // --- SİSTEM ---
+    function save() {
+        localStorage.setItem('bs_announcements', JSON.stringify(announcements));
+        updateAnnouncements();
+    }
+
+    function updateAnnouncements() {
+        const list = document.getElementById('announcements-list');
+        list.innerHTML = announcements.map(ann => `
+            <div class="announcement">
+                ${(loggedInUser.role === 'owner' || loggedInUser.email === ann.authorEmail) ? `
+                    <button class="edit-btn" onclick="editAnnouncement(${ann.id})">Düzenle</button>
+                    <button class="delete-btn" onclick="deleteAnnouncement(${ann.id})">×</button>
+                ` : ''}
+                <h2>${ann.title}</h2>
+                <small>${ann.author} - ${new Date(ann.createdAt).toLocaleString()}</small>
+                <p>${ann.content}</p>
+                <div class="comment-section">
+                    ${(ann.comments || []).map(c => `
+                        <div class="comment">
+                            <div><b>${c.author}:</b> ${c.text}</div>
+                            <div class="com-actions">
+                                ${(loggedInUser.role === 'owner' || loggedInUser.email === c.authorEmail) ? `
+                                    <button class="com-btn com-edit" onclick="editComment(${ann.id}, ${c.id})">Düzenle</button>
+                                    <button class="com-btn com-del" onclick="deleteComment(${ann.id}, ${c.id})">Sil</button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                    <input type="text" id="comment-in-${ann.id}" placeholder="Yorum yaz..." onkeydown="if(event.key==='Enter') postComment(${ann.id})">
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderStudentList() {
+        const students = validUsers.filter(u => u.role === 'student');
+        document.getElementById('student-list').innerHTML = students.map(s => `
+            <div class="user-item"><span>${s.email}</span>
+            <button onclick="toggleBan('${s.email}')">${bannedEmails.includes(s.email) ? 'Yasağı Kaldır' : 'Banla'}</button></div>
+        `).join('');
+    }
+
+    function toggleBan(email) {
+        if(bannedEmails.includes(email)) bannedEmails = bannedEmails.filter(e => e !== email);
+        else bannedEmails.push(email);
+        localStorage.setItem('bs_banned_emails', JSON.stringify(bannedEmails));
+        renderStudentList();
+    }
+
+    function showCredits() { 
+        document.getElementById('credits-screen').style.display = 'block';
+        setTimeout(() => { document.getElementById('credits-screen').style.display = 'none'; }, 5000);
+    }
+    
+    function logout() { localStorage.removeItem('bs_loggedInUser'); location.reload(); }
+
+    window.onload = () => {
+        const saved = localStorage.getItem('bs_loggedInUser');
+        if(saved) { loggedInUser = JSON.parse(saved); showAnnouncementsPage(); }
+    };
+</script></body></html>
